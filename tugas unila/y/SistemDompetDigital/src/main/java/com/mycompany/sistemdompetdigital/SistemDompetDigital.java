@@ -47,11 +47,24 @@ public class SistemDompetDigital {
             System.out.println(e.getMessage());
         }
 
-        // HashMap untuk menyimpan data Key-Value (Kontak/Merchant Favorit)
+        // HashMap untuk menyimpan data Key-Value (Kontak Favorit)
         HashMap<String, String> kontakFavorit = new HashMap<>();
         kontakFavorit.put("FAV01", "Ibu - 085396782253 (GOPAY)");
         kontakFavorit.put("FAV02", "Kakak - 081366732896 (DANA)");
         kontakFavorit.put("FAV03", "Teman - 081256782837 (OVO)");
+
+        // Koleksi untuk 3 Class Baru (Modul 10: Agregasi & Komposisi)
+        ArrayList<MitraKerjasama> daftarMitra = new ArrayList<>();
+        daftarMitra.add(new MitraKerjasama("MCH01", "Kopi Kenangan", "Kuliner"));
+        daftarMitra.add(new MitraKerjasama("MCH02", "Alfamart", "Retail"));
+
+        ArrayList<Voucher> daftarVoucher = new ArrayList<>();
+        daftarVoucher.add(new Voucher("PROMO5RB", 5000.0));
+        daftarVoucher.add(new Voucher("HEMAT10RB", 10000.0));
+
+        ArrayList<RiwayatMutasi> daftarMutasi = new ArrayList<>();
+        daftarMutasi.add(new RiwayatMutasi("2026-11-16", "Top Up Saldo", 50000.0));
+        daftarMutasi.add(new RiwayatMutasi("2026-11-16", "Bayar Tagihan Listrik", 15000.0));
 
         int pilihan = 0;
         do {
@@ -62,8 +75,9 @@ public class SistemDompetDigital {
             System.out.println("4. Daftar Akun ");
             System.out.println("5. Riwayat Transaksi ");
             System.out.println("6. Kelola Kontak Favorit ");
-            System.out.println("7. Keluar");
-            System.out.print("Pilih menu (1-7): ");
+            System.out.println("7. Kelola Mitra & Voucher ");
+            System.out.println("8. Keluar");
+            System.out.print("Pilih menu (1-8): ");
 
             try {
                 pilihan = scanner.nextInt();
@@ -82,6 +96,7 @@ public class SistemDompetDigital {
                         
                         // Catat ke riwayat transaksi
                         riwayatTransaksi.add(new TopUp(PenggunaAktif.getNoHp(), PenggunaAktif.getNama(), jmlTopUp, EWalletTopUp));
+                        daftarMutasi.add(new RiwayatMutasi("2026-11-16", "Top Up Saldo", jmlTopUp));
                         
                         System.out.println("Top Up berhasil! Saldo sekarang: Rp " + PenggunaAktif.getSaldo());
                         break;
@@ -102,6 +117,7 @@ public class SistemDompetDigital {
 
                         // Catat ke riwayat transaksi 
                         riwayatTransaksi.add(new Transfer(PenggunaAktif.getNoHp(), PenggunaAktif.getNama(), jmlTransfer, noTujuan, namaPenerima, namaEWalletTransfer));
+                        daftarMutasi.add(new RiwayatMutasi("2026-11-16", "Transfer Saldo", jmlTransfer));
 
                         System.out.println("Transfer ke " + namaPenerima + " (E-Wallet " + namaEWalletTransfer + ") sebesar Rp " + jmlTransfer + " berhasil!");
                         System.out.println("Sisa saldo Anda: Rp " + PenggunaAktif.getSaldo());
@@ -126,6 +142,7 @@ public class SistemDompetDigital {
 
                         // Catat ke riwayat transaksi
                         riwayatTransaksi.add(new PembayaranTagihan(noHpTagihan, PenggunaAktif.getNama(), totalTagihan, jenisTagihan, totalTagihan, namaEWalletTagihan));
+                        daftarMutasi.add(new RiwayatMutasi("2026-11-16", jenisTagihan, totalTagihan));
 
                         System.out.println("Pembayaran tagihan " + jenisTagihan + " sebesar Rp " + totalTagihan + " via Bank " + namaEWalletTagihan + " sukses!");
                         System.out.println("Sisa saldo Anda: Rp " + PenggunaAktif.getSaldo());
@@ -145,7 +162,7 @@ public class SistemDompetDigital {
                         }
                         break;
 
-                    case 5: // Tampilkan Riwayat Transaksi
+                    case 5: // Tampilkan Riwayat Transaksi & Mutasi
                         System.out.println("\n--- RIWAYAT TRANSAKSI ANDA ---");
                         System.out.println("Total Riwayat Transaksi: " + riwayatTransaksi.size());
                         if (riwayatTransaksi.isEmpty()) {
@@ -156,6 +173,11 @@ public class SistemDompetDigital {
                                 riwayatTransaksi.get(i).tampilkanInfo();
                                 System.out.println();
                             }
+                        }
+
+                        System.out.println("\n--- DAFTAR MUTASI SALDO ---");
+                        for (RiwayatMutasi rm : daftarMutasi) {
+                            rm.tampilkanMutasi();
                         }
                         break;
 
@@ -171,7 +193,7 @@ public class SistemDompetDigital {
                         if (subPilihan == 1) {
                             System.out.print("Masukkan Kode Unik (Key, cth: FAV04): ");
                             String key = scanner.nextLine();
-                            System.out.print("Masukkan Info Kontak & Bank (Value): ");
+                            System.out.print("Masukkan Info Kontak & E-Wallet (Value): ");
                             String val = scanner.nextLine();
                             kontakFavorit.put(key, val);
                             System.out.println("Kontak favorit berhasil ditambahkan!");
@@ -191,7 +213,38 @@ public class SistemDompetDigital {
                         }
                         break;
 
-                    case 7:
+                    case 7: // Menu Baru Mitra & Voucher
+                        System.out.println("\n--- KELOLA MITRA & VOUCHER ---");
+                        System.out.println("1. Tampilkan Daftar Mitra Kerjasama");
+                        System.out.println("2. Tampilkan & Gunakan Voucher");
+                        System.out.print("Pilih opsi: ");
+                        int kOpt = scanner.nextInt();
+                        scanner.nextLine();
+
+                        if (kOpt == 1) {
+                            System.out.println("\nDaftar Mitra Kerjasama:");
+                            for (MitraKerjasama mk : daftarMitra) {
+                                mk.tampilkanInfoMitra();
+                            }
+                        } else if (kOpt == 2) {
+                            System.out.println("\nDaftar Voucher Tersedia:");
+                            for (int i = 0; i < daftarVoucher.size(); i++) {
+                                System.out.print((i + 1) + ". ");
+                                daftarVoucher.get(i).tampilkanInfoVoucher();
+                            }
+                            System.out.print("Pilih nomor voucher yang ingin digunakan: ");
+                            int vIdx = scanner.nextInt();
+                            scanner.nextLine();
+
+                            if (vIdx > 0 && vIdx <= daftarVoucher.size()) {
+                                daftarVoucher.get(vIdx - 1).gunakanVoucher();
+                            } else {
+                                System.out.println("Pilihan voucher tidak valid.");
+                            }
+                        }
+                        break;
+
+                    case 8:
                         System.out.println("Terima kasih telah menggunakan Sistem Dompet Digital, " + PenggunaAktif.getNama() + "!");
                         break;
 
@@ -210,7 +263,7 @@ public class SistemDompetDigital {
                 System.out.println("[FINALLY BLOCK] Siklus menu selesai diproses.\n");
             }
 
-        } while (pilihan != 7);
+        } while (pilihan != 8);
 
         scanner.close();
     }
