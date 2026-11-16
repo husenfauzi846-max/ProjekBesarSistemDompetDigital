@@ -1,6 +1,9 @@
 package com.mycompany.sistemdompetdigital;
 
-public class Pengguna {
+import java.io.Serializable; 
+
+public class Pengguna implements Serializable {
+    private static final long serialVersionUID = 1L; // Versi serialisasi
     protected String noHp;
     protected String nama;
     protected double saldo;

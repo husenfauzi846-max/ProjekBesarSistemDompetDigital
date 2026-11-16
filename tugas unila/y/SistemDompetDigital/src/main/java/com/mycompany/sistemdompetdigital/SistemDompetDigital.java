@@ -1,11 +1,65 @@
 package com.mycompany.sistemdompetdigital;
 
+import java.io.*;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.InputMismatchException;
 import java.util.Scanner;
 
 public class SistemDompetDigital {
+
+    // --- FITUR MODUL 11: FILE I/O TEKS (FileWriter & Scanner) ---
+    public static void tulisLogTeks(String aktivitas) {
+        try (FileWriter writer = new FileWriter("log_transaksi.txt", true)) {
+            writer.write(aktivitas + "\n");
+            System.out.println("[FILE I/O] Log aktivitas berhasil dicatat ke log_transaksi.txt");
+        } catch (IOException e) {
+            System.out.println("[ERROR] Gagal menulis file teks: " + e.getMessage());
+        }
+    }
+
+    public static void bacaLogTeks() {
+        System.out.println("\n--- ISI FILE LOG AKTIVITAS (.TXT) ---");
+        File file = new File("log_transaksi.txt");
+        if (!file.exists()) {
+            System.out.println("Belum ada file log yang tersimpan.");
+            return;
+        }
+        try (Scanner fileScanner = new Scanner(file)) {
+            while (fileScanner.hasNextLine()) {
+                System.out.println(fileScanner.nextLine());
+            }
+        } catch (FileNotFoundException e) {
+            System.out.println("[ERROR] File log tidak ditemukan.");
+        }
+    }
+
+    // --- FITUR MODUL 11: SERIALIZATION & DESERIALIZATION ---
+    public static void simpanDataObjek(ArrayList<Pengguna> daftarAkun) {
+        try (ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream("data_wallet.ser"))) {
+            oos.writeObject(daftarAkun);
+            System.out.println("[SERIALIZATION] Data objek berhasil disimpan ke data_wallet.ser");
+        } catch (IOException e) {
+            System.out.println("[ERROR] Gagal menyimpan data objek: " + e.getMessage());
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    public static ArrayList<Pengguna> muatDataObjek() {
+        File file = new File("data_wallet.ser");
+        if (!file.exists()) {
+            return null;
+        }
+        try (ObjectInputStream ois = new ObjectInputStream(new FileInputStream(file))) {
+            ArrayList<Pengguna> dataLoaded = (ArrayList<Pengguna>) ois.readObject();
+            System.out.println("[DESERIALIZATION] Data objek berhasil dimuat dari data_wallet.ser");
+            return dataLoaded;
+        } catch (IOException | ClassNotFoundException e) {
+            System.out.println("[ERROR] Gagal memuat data objek: " + e.getMessage());
+            return null;
+        }
+    }
+
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
         System.out.println("=== SELAMAT DATANG DI APLIKASI E-WALLET ===");  
@@ -26,18 +80,21 @@ public class SistemDompetDigital {
             }
         }
 
-        // ArrayList untuk menyimpan Daftar Akun / Pengguna 
-        ArrayList<Pengguna> daftarAkun = new ArrayList<>();
-        try {
-            daftarAkun.add(PenggunaAktif);
-            daftarAkun.add(new AkunDompet("081398765432", "Mohamad Fadli", 700000.0, "Silver"));
-            daftarAkun.add(new AkunDompet("081511223344", "Sindy Aulia", 25000.0, "Platinum"));
-            daftarAkun.add(new AkunDompet("081899887766", "Buang Saputra", 5000.0, "Bronze"));
-        } catch (TransaksiGagalException e) {
-            System.out.println(e.getMessage());
+        // Deserialization Memuat daftar akun dari file biner jika ada, atau buat baru
+        ArrayList<Pengguna> daftarAkun = muatDataObjek();
+        if (daftarAkun == null) {
+            daftarAkun = new ArrayList<>();
+            try {
+                daftarAkun.add(PenggunaAktif);
+                daftarAkun.add(new AkunDompet("081398765432", "Mohamad Fadli", 700000.0, "Silver"));
+                daftarAkun.add(new AkunDompet("081511223344", "Sindy Aulia", 25000.0, "Platinum"));
+                daftarAkun.add(new AkunDompet("081899887766", "Buang Saputra", 5000.0, "Bronze"));
+            } catch (TransaksiGagalException e) {
+                System.out.println(e.getMessage());
+            }
         }
 
-        // ArrayList untuk menyimpan Riwayat Transaksi
+        // ArrayList untuk menyimpan Riwayat Transaksi 
         ArrayList<Pengguna> riwayatTransaksi = new ArrayList<>();
         try {
             riwayatTransaksi.add(new TopUp(PenggunaAktif.getNoHp(), PenggunaAktif.getNama(), 50000.0, "GOPAY"));
@@ -53,7 +110,7 @@ public class SistemDompetDigital {
         kontakFavorit.put("FAV02", "Kakak - 081366732896 (DANA)");
         kontakFavorit.put("FAV03", "Teman - 081256782837 (OVO)");
 
-        // Koleksi untuk 3 Class Baru (Modul 10: Agregasi & Komposisi)
+        // 3 Class Baru ( Agregasi & Komposisi)
         ArrayList<MitraKerjasama> daftarMitra = new ArrayList<>();
         daftarMitra.add(new MitraKerjasama("MCH01", "Kopi Kenangan", "Kuliner"));
         daftarMitra.add(new MitraKerjasama("MCH02", "Alfamart", "Retail"));
@@ -76,8 +133,10 @@ public class SistemDompetDigital {
             System.out.println("5. Riwayat Transaksi ");
             System.out.println("6. Kelola Kontak Favorit ");
             System.out.println("7. Kelola Mitra & Voucher ");
-            System.out.println("8. Keluar");
-            System.out.print("Pilih menu (1-8): ");
+            System.out.println("8. Lihat Log Aktivitas ");
+            System.out.println("9. Simpan Data Objek  ");
+            System.out.println("10. Keluar");
+            System.out.print("Pilih menu (1-10): ");
 
             try {
                 pilihan = scanner.nextInt();
@@ -94,9 +153,10 @@ public class SistemDompetDigital {
                         
                         PenggunaAktif.tambahSaldo(jmlTopUp);
                         
-                        // Catat ke riwayat transaksi
+                        // Catat ke riwayat transaksi & File I/O Teks
                         riwayatTransaksi.add(new TopUp(PenggunaAktif.getNoHp(), PenggunaAktif.getNama(), jmlTopUp, EWalletTopUp));
                         daftarMutasi.add(new RiwayatMutasi("2026-11-16", "Top Up Saldo", jmlTopUp));
+                        tulisLogTeks("Top Up Saldo sebesar Rp " + jmlTopUp + " via " + EWalletTopUp);
                         
                         System.out.println("Top Up berhasil! Saldo sekarang: Rp " + PenggunaAktif.getSaldo());
                         break;
@@ -115,9 +175,10 @@ public class SistemDompetDigital {
 
                         PenggunaAktif.kurangiSaldo(jmlTransfer);
 
-                        // Catat ke riwayat transaksi 
+                        // Catat ke riwayat transaksi & File I/O Teks 
                         riwayatTransaksi.add(new Transfer(PenggunaAktif.getNoHp(), PenggunaAktif.getNama(), jmlTransfer, noTujuan, namaPenerima, namaEWalletTransfer));
                         daftarMutasi.add(new RiwayatMutasi("2026-11-16", "Transfer Saldo", jmlTransfer));
+                        tulisLogTeks("Transfer ke " + namaPenerima + " (" + noTujuan + ") sebesar Rp " + jmlTransfer);
 
                         System.out.println("Transfer ke " + namaPenerima + " (E-Wallet " + namaEWalletTransfer + ") sebesar Rp " + jmlTransfer + " berhasil!");
                         System.out.println("Sisa saldo Anda: Rp " + PenggunaAktif.getSaldo());
@@ -140,9 +201,10 @@ public class SistemDompetDigital {
 
                         PenggunaAktif.kurangiSaldo(totalTagihan);
 
-                        // Catat ke riwayat transaksi
+                        // Catat ke riwayat transaksi & File I/O Teks
                         riwayatTransaksi.add(new PembayaranTagihan(noHpTagihan, PenggunaAktif.getNama(), totalTagihan, jenisTagihan, totalTagihan, namaEWalletTagihan));
                         daftarMutasi.add(new RiwayatMutasi("2026-11-16", jenisTagihan, totalTagihan));
+                        tulisLogTeks("Bayar Tagihan " + jenisTagihan + " sebesar Rp " + totalTagihan);
 
                         System.out.println("Pembayaran tagihan " + jenisTagihan + " sebesar Rp " + totalTagihan + " via Bank " + namaEWalletTagihan + " sukses!");
                         System.out.println("Sisa saldo Anda: Rp " + PenggunaAktif.getSaldo());
@@ -244,7 +306,16 @@ public class SistemDompetDigital {
                         }
                         break;
 
-                    case 8:
+                    case 8: // Baca Log File Teks
+                        bacaLogTeks();
+                        break;
+
+                    case 9: // Simpan Objek Serialization
+                        simpanDataObjek(daftarAkun);
+                        break;
+
+                    case 10: // Keluar
+                        simpanDataObjek(daftarAkun); // Otomatis simpan data saat keluar
                         System.out.println("Terima kasih telah menggunakan Sistem Dompet Digital, " + PenggunaAktif.getNama() + "!");
                         break;
 
@@ -263,7 +334,7 @@ public class SistemDompetDigital {
                 System.out.println("[FINALLY BLOCK] Siklus menu selesai diproses.\n");
             }
 
-        } while (pilihan != 8);
+        } while (pilihan != 10);
 
         scanner.close();
     }
