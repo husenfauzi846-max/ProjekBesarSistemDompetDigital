@@ -188,7 +188,6 @@ public class SistemDompetDigital extends Application {
             perbaruiTampilanDashboard();
             lblStatusBar.setText("Masuk sebagai " + penggunaAktif.getNama());
 
-            
             primaryStage.setTitle("Sistem Dompet Digital - Dashboard");
             primaryStage.setScene(sceneDashboard);
             primaryStage.setMinWidth(820);
@@ -235,11 +234,12 @@ public class SistemDompetDigital extends Application {
 
         // LEFT: VBox
         lblInfoAkun = new Label();
+        lblInfoAkun.setWrapText(true);
         lblSaldo = new Label();
         Button btnSimpan = new Button("Simpan Data (.ser)");
         VBox leftPanel = new VBox(10, new Label("INFO AKUN"), lblInfoAkun, lblSaldo, btnSimpan);
         leftPanel.setPadding(new Insets(14));
-        leftPanel.setPrefWidth(220);
+        leftPanel.setPrefWidth(240);
         rootDashboard.setLeft(leftPanel);
 
         // CENTER: VBox berisi GridPane form + HBox cari + TextArea mutasi
@@ -346,7 +346,7 @@ public class SistemDompetDigital extends Application {
             StringBuilder sb = new StringBuilder();
             int no = 1;
             for (RiwayatMutasi rm : daftarMutasi) {
-                String baris = no + ". [" + rm.getTanggal() + "] " + rm.getKeterangan() + " - Rp " + rm.getNominal();
+                String baris = no + ". " + rm.getInfoTeks();
                 if (key.isEmpty() || baris.toLowerCase().contains(key)) {
                     sb.append(baris).append("\n");
                     no++;
@@ -371,16 +371,13 @@ public class SistemDompetDigital extends Application {
     }
 
     private void perbaruiTampilanDashboard() {
-        lblInfoAkun.setText("Nama: " + penggunaAktif.getNama() + "\nHP: " + penggunaAktif.getNoHp());
+        lblInfoAkun.setText(penggunaAktif.getInfoTeks());
         lblSaldo.setText("Saldo: Rp " + penggunaAktif.getSaldo());
 
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < daftarMutasi.size(); i++) {
             RiwayatMutasi rm = daftarMutasi.get(i);
-            sb.append((i + 1))
-              .append(". [").append(rm.getTanggal()).append("] ")
-              .append(rm.getKeterangan()).append(" - Rp ").append(rm.getNominal())
-              .append("\n");
+            sb.append((i + 1)).append(". ").append(rm.getInfoTeks()).append("\n");
         }
         taMutasi.setText(sb.toString());
     }
