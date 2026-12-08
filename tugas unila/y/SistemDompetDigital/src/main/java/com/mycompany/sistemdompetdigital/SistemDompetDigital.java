@@ -5,10 +5,13 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Scanner;
 import javafx.application.Application;
+import javafx.fxml.FXMLLoader;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
+import javafx.scene.control.Alert.AlertType;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.*;
 import javafx.stage.Stage;
@@ -17,7 +20,6 @@ public class SistemDompetDigital extends Application {
 
     private Stage primaryStage;
     private Scene sceneLogin;
-    private Scene sceneDashboard;
 
     private AkunDompet penggunaAktif;
     private ArrayList<Pengguna> daftarAkun;
@@ -25,14 +27,7 @@ public class SistemDompetDigital extends Application {
     private ArrayList<RiwayatMutasi> daftarMutasi;
     private HashMap<String, String> kontakFavorit;
 
-    // Komponen Dashboard yang diperbarui dinamis
-    private Label lblInfoAkun;
-    private Label lblSaldo;
-    private Label lblStatusBar;
-    private TextArea taMutasi;
-    private TextField tfCari;
-
-    // --- FITUR MODUL 11: FILE I/O TEKS (FileWriter & Scanner) ---
+    // --- FITUR FILE I/O TEKS (FileWriter & Scanner) ---
     public static void tulisLogTeks(String aktivitas) {
         try (FileWriter writer = new FileWriter("log_transaksi.txt", true)) {
             writer.write(aktivitas + "\n");
@@ -58,7 +53,7 @@ public class SistemDompetDigital extends Application {
         }
     }
 
-    // --- FITUR MODUL 11: SERIALIZATION & DESERIALIZATION ---
+    // --- FITUR SERIALIZATION & DESERIALIZATION ---
     public static void simpanDataObjek(ArrayList<Pengguna> daftarAkun) {
         try (ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream("data_wallet.ser"))) {
             oos.writeObject(daftarAkun);
@@ -110,7 +105,6 @@ public class SistemDompetDigital extends Application {
             System.out.println(e.getMessage());
         }
 
-        // Minimal 3-5 objek mutasi awal untuk ditampilkan di GUI
         daftarMutasi.add(new RiwayatMutasi("2026-11-16", "Top Up Saldo (GOPAY)", 50000.0));
         daftarMutasi.add(new RiwayatMutasi("2026-11-16", "Transfer ke Sindy Aulia", 100000.0));
         daftarMutasi.add(new RiwayatMutasi("2026-11-16", "Bayar Tagihan Listrik PLN", 15000.0));
@@ -128,20 +122,30 @@ public class SistemDompetDigital extends Application {
         inisialisasiDataAwal();
 
         sceneLogin = buatSceneLogin();
-        sceneDashboard = buatSceneDashboard();
 
-        // Pengaturan Stage
         primaryStage.setTitle("Sistem Dompet Digital - Masuk Akun");
         primaryStage.setScene(sceneLogin);
         primaryStage.setMinWidth(420);
         primaryStage.setMinHeight(320);
         primaryStage.centerOnScreen();
 
-        primaryStage.setOnCloseRequest(event -> simpanDataObjek(daftarAkun));
+        // WindowEvent: konfirmasi sebelum menutup aplikasi & event.consume() jika dibatalkan
+        primaryStage.setOnCloseRequest(event -> {
+            boolean keluar = DialogHelper.tampilkanKonfirmasi(
+                    "Konfirmasi Keluar",
+                    "Tutup Aplikasi Dompet Digital",
+                    "Simpan data dan tutup aplikasi?"
+            );
+            if (!keluar) {
+                event.consume();
+                return;
+            }
+            simpanDataObjek(daftarAkun);
+        });
+
         primaryStage.show();
     }
 
-    // SCENE 1: LOGIN / MASUK AKUN (VBox, GridPane, HBox)
     private Scene buatSceneLogin() {
         VBox rootLogin = new VBox(14);
         rootLogin.setPadding(new Insets(24));
@@ -177,25 +181,24 @@ public class SistemDompetDigital extends Application {
             String namaInput = tfNama.getText().trim();
             if (namaInput.isEmpty()) {
                 lblPesanLogin.setText("Nama pengguna tidak boleh kosong!");
+                DialogHelper.tampilkanAlert(
+                        AlertType.WARNING,
+                        "Validasi Login",
+                        "Nama pengguna wajib diisi sebelum masuk."
+                );
                 return;
             }
+
             for (Pengguna p : daftarAkun) {
-                if (p instanceof AkunDompet && p.getNama().equalsIgnoreCase(namaInput)) {
-                    penggunaAktif = (AkunDompet) p;
+                if (p instanceof AkunDompet ad && p.getNama().equalsIgnoreCase(namaInput)) {
+                    penggunaAktif = ad;
                     break;
                 }
             }
-            perbaruiTampilanDashboard();
-            lblStatusBar.setText("Masuk sebagai " + penggunaAktif.getNama());
 
-            primaryStage.setTitle("Sistem Dompet Digital - Dashboard");
-            primaryStage.setScene(sceneDashboard);
-            primaryStage.setMinWidth(820);
-            primaryStage.setMinHeight(540);
-            primaryStage.centerOnScreen();
+            bukaDashboardFXML();
         };
 
-        // ActionEvent
         btnMasuk.setOnAction(e -> aksiMasuk.run());
         pfPin.setOnAction(e -> aksiMasuk.run());
         btnReset.setOnAction(e -> {
@@ -204,11 +207,9 @@ public class SistemDompetDigital extends Application {
             lblPesanLogin.setText("Form login direset.");
         });
 
-        // MouseEvent (hover)
-        btnMasuk.setOnMouseEntered(e -> lblPesanLogin.setText("Klik Masuk untuk membuka Dashboard."));
+        btnMasuk.setOnMouseEntered(e -> lblPesanLogin.setText("Klik Masuk untuk membuka Dashboard FXML."));
         btnMasuk.setOnMouseExited(e -> lblPesanLogin.setText("Tekan Enter di PIN atau ESC untuk reset."));
 
-        // KeyEvent (ESC)
         rootLogin.setOnKeyPressed(e -> {
             if (e.getCode() == KeyCode.ESCAPE) {
                 tfNama.clear();
@@ -221,165 +222,49 @@ public class SistemDompetDigital extends Application {
         return new Scene(rootLogin, 420, 320);
     }
 
-    // SCENE 2: DASHBOARD UTAMA (BorderPane, VBox, HBox, GridPane)
-    private Scene buatSceneDashboard() {
-        BorderPane rootDashboard = new BorderPane();
+    private void bukaDashboardFXML() {
+        try {
+            FXMLLoader loader = new FXMLLoader(
+                    getClass().getResource("/com/mycompany/sistemdompetdigital/DashboardView.fxml")
+            );
+            Parent rootDashboard = loader.load();
 
-        // TOP: HBox
-        Button btnLogout = new Button("Logout");
-        HBox topBar = new HBox(15, new Label("DASHBOARD E-WALLET"), btnLogout);
-        topBar.setPadding(new Insets(12));
-        topBar.setAlignment(Pos.CENTER_LEFT);
-        rootDashboard.setTop(topBar);
-
-        // LEFT: VBox
-        lblInfoAkun = new Label();
-        lblInfoAkun.setWrapText(true);
-        lblSaldo = new Label();
-        Button btnSimpan = new Button("Simpan Data (.ser)");
-        VBox leftPanel = new VBox(10, new Label("INFO AKUN"), lblInfoAkun, lblSaldo, btnSimpan);
-        leftPanel.setPadding(new Insets(14));
-        leftPanel.setPrefWidth(240);
-        rootDashboard.setLeft(leftPanel);
-
-        // CENTER: VBox berisi GridPane form + HBox cari + TextArea mutasi
-        ComboBox<String> cbJenis = new ComboBox<>();
-        cbJenis.getItems().addAll("Top Up", "Transfer", "Bayar Tagihan");
-        cbJenis.setValue("Top Up");
-
-        TextField tfKeterangan = new TextField();
-        tfKeterangan.setPromptText("Sumber E-Wallet / Tujuan / Tagihan");
-
-        TextField tfNominal = new TextField();
-        tfNominal.setPromptText("Nominal (contoh: 25000)");
-
-        Button btnProses = new Button("Proses Transaksi");
-
-        GridPane gridTransaksi = new GridPane();
-        gridTransaksi.setHgap(10);
-        gridTransaksi.setVgap(8);
-        gridTransaksi.add(new Label("Jenis Transaksi:"), 0, 0);
-        gridTransaksi.add(cbJenis, 1, 0);
-        gridTransaksi.add(new Label("Keterangan/Tujuan:"), 0, 1);
-        gridTransaksi.add(tfKeterangan, 1, 1);
-        gridTransaksi.add(new Label("Nominal (Rp):"), 0, 2);
-        gridTransaksi.add(tfNominal, 1, 2);
-        gridTransaksi.add(btnProses, 1, 3);
-
-        tfCari = new TextField();
-        tfCari.setPromptText("Ketik kata kunci mutasi untuk live search...");
-        HBox boxCari = new HBox(10, new Label("Cari Mutasi:"), tfCari);
-        boxCari.setAlignment(Pos.CENTER_LEFT);
-        HBox.setHgrow(tfCari, Priority.ALWAYS);
-
-        taMutasi = new TextArea();
-        taMutasi.setEditable(false);
-        taMutasi.setPrefRowCount(10);
-        VBox.setVgrow(taMutasi, Priority.ALWAYS);
-
-        VBox centerPanel = new VBox(12, gridTransaksi, boxCari, taMutasi);
-        centerPanel.setPadding(new Insets(14));
-        rootDashboard.setCenter(centerPanel);
-
-        // BOTTOM: HBox status bar
-        lblStatusBar = new Label("Siap digunakan.");
-        HBox bottomBar = new HBox(lblStatusBar);
-        bottomBar.setPadding(new Insets(8, 14, 8, 14));
-        rootDashboard.setBottom(bottomBar);
-
-        // ActionEvent: Proses Transaksi
-        btnProses.setOnAction(e -> {
-            try {
-                String jenis = cbJenis.getValue();
-                String ket = tfKeterangan.getText().trim();
-                if (ket.isEmpty()) {
-                    ket = "Transaksi " + jenis;
+            DashboardController controller = loader.getController();
+            ArrayList<AkunDompet> listAkunDompet = new ArrayList<>();
+            for (Pengguna p : daftarAkun) {
+                if (p instanceof AkunDompet ad) {
+                    listAkunDompet.add(ad);
                 }
-                double nominal = Double.parseDouble(tfNominal.getText().trim());
-
-                if ("Top Up".equals(jenis)) {
-                    penggunaAktif.tambahSaldo(nominal);
-                    riwayatTransaksi.add(new TopUp(penggunaAktif.getNoHp(), penggunaAktif.getNama(), nominal, ket));
-                    daftarMutasi.add(new RiwayatMutasi("2026-12-08", "Top Up (" + ket + ")", nominal));
-                    tulisLogTeks("Top Up Rp " + nominal + " via " + ket);
-                } else if ("Transfer".equals(jenis)) {
-                    penggunaAktif.kurangiSaldo(nominal);
-                    riwayatTransaksi.add(new Transfer(penggunaAktif.getNoHp(), penggunaAktif.getNama(), nominal, "081200000000", ket, "E-Wallet"));
-                    daftarMutasi.add(new RiwayatMutasi("2026-12-08", "Transfer ke " + ket, nominal));
-                    tulisLogTeks("Transfer Rp " + nominal + " ke " + ket);
-                } else {
-                    penggunaAktif.kurangiSaldo(nominal);
-                    riwayatTransaksi.add(new PembayaranTagihan(penggunaAktif.getNoHp(), penggunaAktif.getNama(), nominal, ket, nominal, "E-Wallet"));
-                    daftarMutasi.add(new RiwayatMutasi("2026-12-08", "Tagihan " + ket, nominal));
-                    tulisLogTeks("Bayar Tagihan " + ket + " Rp " + nominal);
-                }
-
-                tfKeterangan.clear();
-                tfNominal.clear();
-                perbaruiTampilanDashboard();
-                lblStatusBar.setText("Transaksi " + jenis + " berhasil diproses.");
-            } catch (NumberFormatException ex) {
-                lblStatusBar.setText("Error: Nominal harus berupa angka!");
-            } catch (TransaksiGagalException ex) {
-                lblStatusBar.setText("Gagal: " + ex.getMessage());
             }
-        });
 
-        btnSimpan.setOnAction(e -> {
-            simpanDataObjek(daftarAkun);
-            lblStatusBar.setText("Data akun disimpan ke data_wallet.ser");
-        });
+            controller.initData(
+                    penggunaAktif,
+                    listAkunDompet,
+                    daftarMutasi,
+                    () -> simpanDataObjek(daftarAkun),
+                    () -> {
+                        primaryStage.setTitle("Sistem Dompet Digital - Masuk Akun");
+                        primaryStage.setScene(sceneLogin);
+                        primaryStage.setMinWidth(420);
+                        primaryStage.setMinHeight(320);
+                        primaryStage.centerOnScreen();
+                    }
+            );
 
-        // Logout -> kembali ke Scene 1
-        btnLogout.setOnAction(e -> {
-            simpanDataObjek(daftarAkun);
-            primaryStage.setTitle("Sistem Dompet Digital - Masuk Akun");
-            primaryStage.setScene(sceneLogin);
-            primaryStage.setMinWidth(420);
-            primaryStage.setMinHeight(320);
+            Scene sceneDashboard = new Scene(rootDashboard, 960, 650);
+            primaryStage.setTitle("Sistem Dompet Digital - Dashboard FXML");
+            primaryStage.setScene(sceneDashboard);
+            primaryStage.setMinWidth(860);
+            primaryStage.setMinHeight(580);
             primaryStage.centerOnScreen();
-        });
-
-        // KeyEvent: Live search mutasi
-        tfCari.setOnKeyReleased(e -> {
-            String key = tfCari.getText().trim().toLowerCase();
-            StringBuilder sb = new StringBuilder();
-            int no = 1;
-            for (RiwayatMutasi rm : daftarMutasi) {
-                String baris = no + ". " + rm.getInfoTeks();
-                if (key.isEmpty() || baris.toLowerCase().contains(key)) {
-                    sb.append(baris).append("\n");
-                    no++;
-                }
-            }
-            taMutasi.setText(sb.length() == 0 ? "Tidak ada mutasi yang cocok." : sb.toString());
-        });
-
-        // MouseEvent: hover & double-click
-        btnProses.setOnMouseEntered(e -> lblStatusBar.setText("Klik untuk menjalankan transaksi pada akun aktif."));
-        btnProses.setOnMouseExited(e -> lblStatusBar.setText("Siap digunakan."));
-        taMutasi.setOnMouseClicked(e -> {
-            if (e.getClickCount() == 2) {
-                tfCari.clear();
-                perbaruiTampilanDashboard();
-                lblStatusBar.setText("Double-click: Daftar mutasi diperbarui.");
-            }
-        });
-
-        perbaruiTampilanDashboard();
-        return new Scene(rootDashboard, 840, 560);
-    }
-
-    private void perbaruiTampilanDashboard() {
-        lblInfoAkun.setText(penggunaAktif.getInfoTeks());
-        lblSaldo.setText("Saldo: Rp " + penggunaAktif.getSaldo());
-
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < daftarMutasi.size(); i++) {
-            RiwayatMutasi rm = daftarMutasi.get(i);
-            sb.append((i + 1)).append(". ").append(rm.getInfoTeks()).append("\n");
+        } catch (Exception ex) {
+            DialogHelper.tampilkanAlert(
+                    AlertType.ERROR,
+                    "Gagal Memuat FXML",
+                    "Terjadi kesalahan saat membuka DashboardView.fxml: " + ex.getMessage()
+            );
+            ex.printStackTrace();
         }
-        taMutasi.setText(sb.toString());
     }
 
     public static void main(String[] args) {

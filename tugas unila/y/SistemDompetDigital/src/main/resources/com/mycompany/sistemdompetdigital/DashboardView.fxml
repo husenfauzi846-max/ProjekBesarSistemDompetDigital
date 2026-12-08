@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane prefWidth="960" prefHeight="650"
+            xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.mycompany.sistemdompetdigital.DashboardController">
+
+    <fx:define>
+        <ToggleGroup fx:id="tgModeTransaksi"/>
+    </fx:define>
+
+    <!-- TOP BAR -->
+    <top>
+        <HBox spacing="12" alignment="CENTER_LEFT" style="-fx-background-color: #1e3a8a;">
+            <padding>
+                <Insets top="12" right="18" bottom="12" left="18"/>
+            </padding>
+            <Label fx:id="lblJudulApp" text="DOMPET DIGITAL - FXML DASHBOARD"
+                   style="-fx-text-fill: white; -fx-font-size: 16px; -fx-font-weight: bold;"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Label fx:id="lblPenggunaAktif" text="Akun: -"
+                   style="-fx-text-fill: #e2e8f0; -fx-font-size: 13px;"/>
+            <Button fx:id="btnGantiAkun" text="Ganti Akun (Dialog)" onAction="#handleGantiAkun"/>
+            <Button fx:id="btnSimpan" text="Simpan (.ser)" onAction="#handleSimpanData"/>
+            <Button fx:id="btnLogout" text="Logout" onAction="#handleLogout"/>
+        </HBox>
+    </top>
+
+    <!-- CENTER: FORM INPUT FXML + MUTASI -->
+    <center>
+        <HBox spacing="16">
+            <padding>
+                <Insets top="14" right="14" bottom="14" left="14"/>
+            </padding>
+
+            <!-- PANEL KIRI: FORM INPUT (5+ VARIASI KOMPONEN) -->
+            <ScrollPane fitToWidth="true" prefWidth="430">
+                <VBox spacing="8">
+                    <padding>
+                        <Insets top="6" right="10" bottom="6" left="6"/>
+                    </padding>
+
+                    <Label text="Form Transaksi &amp; Mutasi"
+                           style="-fx-font-size: 14px; -fx-font-weight: bold;"/>
+
+                    <!-- 1. RadioButton + ToggleGroup -->
+                    <HBox spacing="10" alignment="CENTER_LEFT">
+                        <Label text="Alur:"/>
+                        <RadioButton fx:id="rbMasuk" text="Top Up" selected="true"
+                                     toggleGroup="$tgModeTransaksi" onAction="#handleUbahMode"/>
+                        <RadioButton fx:id="rbKeluar" text="Transfer"
+                                     toggleGroup="$tgModeTransaksi" onAction="#handleUbahMode"/>
+                        <RadioButton fx:id="rbTagihan" text="Bayar Tagihan"
+                                     toggleGroup="$tgModeTransaksi" onAction="#handleUbahMode"/>
+                    </HBox>
+
+                    <GridPane hgap="8" vgap="4">
+                        <!-- 2. ComboBox -->
+                        <Label text="Metode / Layanan:" GridPane.columnIndex="0" GridPane.rowIndex="0"/>
+                        <ComboBox fx:id="cbMetode" prefWidth="240" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
+                        <Label fx:id="lblErrorMetode" text="" style="-fx-text-fill: #dc2626; -fx-font-size: 11px;"
+                               GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+
+                        <!-- 3. TextField (No HP / Tujuan / ID) -->
+                        <Label fx:id="lblTujuan" text="No. Tujuan / Akun:" GridPane.columnIndex="0" GridPane.rowIndex="2"/>
+                        <TextField fx:id="tfTujuan" promptText="10-13 digit angka (cth: 081234567890)"
+                                   onKeyPressed="#handleKeyForm" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
+                        <Label fx:id="lblErrorTujuan" text="" style="-fx-text-fill: #dc2626; -fx-font-size: 11px;"
+                               GridPane.columnIndex="1" GridPane.rowIndex="3"/>
+
+                        <!-- 4. TextField (Nominal) -->
+                        <Label text="Nominal (Rp):" GridPane.columnIndex="0" GridPane.rowIndex="4"/>
+                        <TextField fx:id="tfNominal" promptText="Min 1000, Max 10000000 (Enter)"
+                                   onKeyPressed="#handleKeyForm" GridPane.columnIndex="1" GridPane.rowIndex="4"/>
+                        <Label fx:id="lblErrorNominal" text="" style="-fx-text-fill: #dc2626; -fx-font-size: 11px;"
+                               GridPane.columnIndex="1" GridPane.rowIndex="5"/>
+
+                        <!-- 5. DatePicker -->
+                        <Label text="Tanggal Transaksi:" GridPane.columnIndex="0" GridPane.rowIndex="6"/>
+                        <DatePicker fx:id="dpTanggal" prefWidth="240" GridPane.columnIndex="1" GridPane.rowIndex="6"/>
+                        <Label fx:id="lblErrorTanggal" text="" style="-fx-text-fill: #dc2626; -fx-font-size: 11px;"
+                               GridPane.columnIndex="1" GridPane.rowIndex="7"/>
+                    </GridPane>
+
+                    <!-- 6. TextArea -->
+                    <Label text="Catatan / Keterangan:"/>
+                    <TextArea fx:id="taCatatan" promptText="Catatan transaksi (opsional)..."
+                              prefRowCount="3" wrapText="true"/>
+
+                    <!-- 7. CheckBox -->
+                    <CheckBox fx:id="chkCatatLog" text="Catat ke file log_transaksi.txt" selected="true"/>
+
+                    <!-- Dua tombol memanggil 1 handler ActionEvent dengan event.getSource() -->
+                    <HBox spacing="10">
+                        <Button fx:id="btnProses" text="Proses Transaksi" onAction="#handleAksiForm"/>
+                        <Button fx:id="btnReset" text="Reset Form" onAction="#handleAksiForm"/>
+                    </HBox>
+                </VBox>
+            </ScrollPane>
+
+            <!-- PANEL KANAN: INFO SALDO, LIVE SEARCH & LISTVIEW MUTASI -->
+            <VBox spacing="10" HBox.hgrow="ALWAYS">
+                <HBox spacing="16" alignment="CENTER_LEFT" style="-fx-background-color: #f8fafc; -fx-padding: 10;">
+                    <VBox spacing="4">
+                        <Label fx:id="lblSaldo" text="Saldo: Rp 0"
+                               style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #15803d;"/>
+                        <Label fx:id="lblInfoAkun" text="-" style="-fx-font-size: 12px;"/>
+                    </VBox>
+                </HBox>
+
+                <HBox spacing="8" alignment="CENTER_LEFT">
+                    <Label text="Cari Mutasi:"/>
+                    <TextField fx:id="tfCariMutasi" promptText="Ketik kata kunci (Live Search)..."
+                               onKeyReleased="#handleLiveSearch" HBox.hgrow="ALWAYS"/>
+                </HBox>
+
+                <ListView fx:id="lvMutasi" onMouseClicked="#handleKlikMutasi" VBox.vgrow="ALWAYS"/>
+
+                <HBox spacing="10">
+                    <Button fx:id="btnFilterCatatan" text="Filter Teks (TextInputDialog)" onAction="#handleDialogFilter"/>
+                    <Button fx:id="btnHapusMutasi" text="Hapus Mutasi Terpilih" onAction="#handleHapusMutasi"/>
+                </HBox>
+            </VBox>
+        </HBox>
+    </center>
+
+    <!-- BOTTOM STATUS BAR -->
+    <bottom>
+        <HBox spacing="12" alignment="CENTER_LEFT" style="-fx-background-color: #f1f5f9;">
+            <padding>
+                <Insets top="8" right="14" bottom="8" left="14"/>
+            </padding>
+            <Label fx:id="lblStatusBar" text="Siap digunakan."/>
+        </HBox>
+    </bottom>
+</BorderPane>
