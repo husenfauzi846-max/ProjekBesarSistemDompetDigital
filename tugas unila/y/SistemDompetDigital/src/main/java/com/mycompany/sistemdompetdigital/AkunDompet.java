@@ -8,6 +8,15 @@ public class AkunDompet extends Pengguna implements MendapatkanPoin {
         this.levelAkun = levelAkun;
     }
 
+    public String getLevelAkun() {
+        return levelAkun;
+    }
+
+    @Override
+    public String getInfoTeks() {
+        return super.getInfoTeks() + " | Level: " + this.levelAkun;
+    }
+
     @Override
     public void tampilkanInfo() {
         super.tampilkanInfo();

@@ -3,10 +3,34 @@ package com.mycompany.sistemdompetdigital;
 import java.io.*;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.InputMismatchException;
 import java.util.Scanner;
+import javafx.application.Application;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.Scene;
+import javafx.scene.control.*;
+import javafx.scene.input.KeyCode;
+import javafx.scene.layout.*;
+import javafx.stage.Stage;
 
-public class SistemDompetDigital {
+public class SistemDompetDigital extends Application {
+
+    private Stage primaryStage;
+    private Scene sceneLogin;
+    private Scene sceneDashboard;
+
+    private AkunDompet penggunaAktif;
+    private ArrayList<Pengguna> daftarAkun;
+    private ArrayList<Pengguna> riwayatTransaksi;
+    private ArrayList<RiwayatMutasi> daftarMutasi;
+    private HashMap<String, String> kontakFavorit;
+
+    // Komponen Dashboard yang diperbarui dinamis
+    private Label lblInfoAkun;
+    private Label lblSaldo;
+    private Label lblStatusBar;
+    private TextArea taMutasi;
+    private TextField tfCari;
 
     // --- FITUR MODUL 11: FILE I/O TEKS (FileWriter & Scanner) ---
     public static void tulisLogTeks(String aktivitas) {
@@ -60,32 +84,12 @@ public class SistemDompetDigital {
         }
     }
 
-    public static void main(String[] args) {
-        Scanner scanner = new Scanner(System.in);
-        System.out.println("=== SELAMAT DATANG DI APLIKASI E-WALLET ===");  
-        AkunDompet PenggunaAktif = null;
-        
-        while (PenggunaAktif == null) {
-            try {
-                System.out.print("Masukkan Nama Anda: ");
-                String namaPengguna = scanner.nextLine();
-                System.out.print("Masukkan Nomor HP Anda: ");
-                String hpPengguna = scanner.nextLine();
-
-                PenggunaAktif = new AkunDompet(hpPengguna, namaPengguna, 100000.0, "Gold");
-            } catch (TransaksiGagalException e) {
-                System.out.println("[CUSTOM EXCEPTION] " + e.getMessage() + " Silakan coba lagi.\n");
-            } catch (Exception e) {
-                System.out.println("[ERROR] Terjadi kesalahan input.\n");
-            }
-        }
-
-        // Deserialization Memuat daftar akun dari file biner jika ada, atau buat baru
-        ArrayList<Pengguna> daftarAkun = muatDataObjek();
+    private void inisialisasiDataAwal() {
+        daftarAkun = muatDataObjek();
         if (daftarAkun == null) {
             daftarAkun = new ArrayList<>();
             try {
-                daftarAkun.add(PenggunaAktif);
+                daftarAkun.add(new AkunDompet("081234567890", "Ahmad Husen Fauzi", 100000.0, "Gold"));
                 daftarAkun.add(new AkunDompet("081398765432", "Mohamad Fadli", 700000.0, "Silver"));
                 daftarAkun.add(new AkunDompet("081511223344", "Sindy Aulia", 25000.0, "Platinum"));
                 daftarAkun.add(new AkunDompet("081899887766", "Buang Saputra", 5000.0, "Bronze"));
@@ -94,248 +98,294 @@ public class SistemDompetDigital {
             }
         }
 
-        // ArrayList untuk menyimpan Riwayat Transaksi 
-        ArrayList<Pengguna> riwayatTransaksi = new ArrayList<>();
+        penggunaAktif = (AkunDompet) daftarAkun.get(0);
+
+        riwayatTransaksi = new ArrayList<>();
+        daftarMutasi = new ArrayList<>();
         try {
-            riwayatTransaksi.add(new TopUp(PenggunaAktif.getNoHp(), PenggunaAktif.getNama(), 50000.0, "GOPAY"));
-            riwayatTransaksi.add(new Transfer(PenggunaAktif.getNoHp(), PenggunaAktif.getNama(), 100000.0, "081299998888", "Sindy Aulia", "OVO"));
-            riwayatTransaksi.add(new PembayaranTagihan(PenggunaAktif.getNoHp(), PenggunaAktif.getNama(), 15000.0, "Listrik PLN", 7500.0, "DANA"));
+            riwayatTransaksi.add(new TopUp(penggunaAktif.getNoHp(), penggunaAktif.getNama(), 50000.0, "GOPAY"));
+            riwayatTransaksi.add(new Transfer(penggunaAktif.getNoHp(), penggunaAktif.getNama(), 100000.0, "081299998888", "Sindy Aulia", "OVO"));
+            riwayatTransaksi.add(new PembayaranTagihan(penggunaAktif.getNoHp(), penggunaAktif.getNama(), 15000.0, "Listrik PLN", 15000.0, "DANA"));
         } catch (TransaksiGagalException e) {
             System.out.println(e.getMessage());
         }
 
-        // HashMap untuk menyimpan data Key-Value (Kontak Favorit)
-        HashMap<String, String> kontakFavorit = new HashMap<>();
+        // Minimal 3-5 objek mutasi awal untuk ditampilkan di GUI
+        daftarMutasi.add(new RiwayatMutasi("2026-11-16", "Top Up Saldo (GOPAY)", 50000.0));
+        daftarMutasi.add(new RiwayatMutasi("2026-11-16", "Transfer ke Sindy Aulia", 100000.0));
+        daftarMutasi.add(new RiwayatMutasi("2026-11-16", "Bayar Tagihan Listrik PLN", 15000.0));
+        daftarMutasi.add(new RiwayatMutasi("2026-11-17", "Top Up Saldo (DANA)", 75000.0));
+
+        kontakFavorit = new HashMap<>();
         kontakFavorit.put("FAV01", "Ibu - 085396782253 (GOPAY)");
         kontakFavorit.put("FAV02", "Kakak - 081366732896 (DANA)");
         kontakFavorit.put("FAV03", "Teman - 081256782837 (OVO)");
+    }
 
-        // 3 Class Baru ( Agregasi & Komposisi)
-        ArrayList<MitraKerjasama> daftarMitra = new ArrayList<>();
-        daftarMitra.add(new MitraKerjasama("MCH01", "Kopi Kenangan", "Kuliner"));
-        daftarMitra.add(new MitraKerjasama("MCH02", "Alfamart", "Retail"));
+    @Override
+    public void start(Stage stage) {
+        this.primaryStage = stage;
+        inisialisasiDataAwal();
 
-        ArrayList<Voucher> daftarVoucher = new ArrayList<>();
-        daftarVoucher.add(new Voucher("PROMO5RB", 5000.0));
-        daftarVoucher.add(new Voucher("HEMAT10RB", 10000.0));
+        sceneLogin = buatSceneLogin();
+        sceneDashboard = buatSceneDashboard();
 
-        ArrayList<RiwayatMutasi> daftarMutasi = new ArrayList<>();
-        daftarMutasi.add(new RiwayatMutasi("2026-11-16", "Top Up Saldo", 50000.0));
-        daftarMutasi.add(new RiwayatMutasi("2026-11-16", "Bayar Tagihan Listrik", 15000.0));
+        // Pengaturan Stage
+        primaryStage.setTitle("Sistem Dompet Digital - Masuk Akun");
+        primaryStage.setScene(sceneLogin);
+        primaryStage.setMinWidth(420);
+        primaryStage.setMinHeight(320);
+        primaryStage.centerOnScreen();
 
-        int pilihan = 0;
-        do {
-            System.out.println("\n--- MENU UTAMA E-WALLET ---");
-            System.out.println("1. Isi Saldo ");
-            System.out.println("2. Transfer ");
-            System.out.println("3. Bayar Tagihan");
-            System.out.println("4. Daftar Akun ");
-            System.out.println("5. Riwayat Transaksi ");
-            System.out.println("6. Kelola Kontak Favorit ");
-            System.out.println("7. Kelola Mitra & Voucher ");
-            System.out.println("8. Lihat Log Aktivitas ");
-            System.out.println("9. Simpan Data Objek  ");
-            System.out.println("10. Keluar");
-            System.out.print("Pilih menu (1-10): ");
+        primaryStage.setOnCloseRequest(event -> simpanDataObjek(daftarAkun));
+        primaryStage.show();
+    }
 
+    // SCENE 1: LOGIN / MASUK AKUN (VBox, GridPane, HBox)
+    private Scene buatSceneLogin() {
+        VBox rootLogin = new VBox(14);
+        rootLogin.setPadding(new Insets(24));
+        rootLogin.setAlignment(Pos.CENTER);
+
+        Label lblJudul = new Label("SISTEM DOMPET DIGITAL");
+        lblJudul.setStyle("-fx-font-size: 18px; -fx-font-weight: bold;");
+
+        GridPane gridLogin = new GridPane();
+        gridLogin.setHgap(10);
+        gridLogin.setVgap(10);
+        gridLogin.setAlignment(Pos.CENTER);
+
+        TextField tfNama = new TextField(penggunaAktif.getNama());
+        tfNama.setPromptText("Nama pengguna");
+
+        PasswordField pfPin = new PasswordField();
+        pfPin.setPromptText("PIN / Sandi (bebas / 1234)");
+
+        gridLogin.add(new Label("Nama Pengguna:"), 0, 0);
+        gridLogin.add(tfNama, 1, 0);
+        gridLogin.add(new Label("PIN / Sandi:"), 0, 1);
+        gridLogin.add(pfPin, 1, 1);
+
+        Button btnMasuk = new Button("Masuk");
+        Button btnReset = new Button("Reset");
+        HBox boxTombol = new HBox(10, btnMasuk, btnReset);
+        boxTombol.setAlignment(Pos.CENTER);
+
+        Label lblPesanLogin = new Label("Tekan Enter di PIN atau ESC untuk reset.");
+
+        Runnable aksiMasuk = () -> {
+            String namaInput = tfNama.getText().trim();
+            if (namaInput.isEmpty()) {
+                lblPesanLogin.setText("Nama pengguna tidak boleh kosong!");
+                return;
+            }
+            for (Pengguna p : daftarAkun) {
+                if (p instanceof AkunDompet && p.getNama().equalsIgnoreCase(namaInput)) {
+                    penggunaAktif = (AkunDompet) p;
+                    break;
+                }
+            }
+            perbaruiTampilanDashboard();
+            lblStatusBar.setText("Masuk sebagai " + penggunaAktif.getNama());
+
+            
+            primaryStage.setTitle("Sistem Dompet Digital - Dashboard");
+            primaryStage.setScene(sceneDashboard);
+            primaryStage.setMinWidth(820);
+            primaryStage.setMinHeight(540);
+            primaryStage.centerOnScreen();
+        };
+
+        // ActionEvent
+        btnMasuk.setOnAction(e -> aksiMasuk.run());
+        pfPin.setOnAction(e -> aksiMasuk.run());
+        btnReset.setOnAction(e -> {
+            tfNama.clear();
+            pfPin.clear();
+            lblPesanLogin.setText("Form login direset.");
+        });
+
+        // MouseEvent (hover)
+        btnMasuk.setOnMouseEntered(e -> lblPesanLogin.setText("Klik Masuk untuk membuka Dashboard."));
+        btnMasuk.setOnMouseExited(e -> lblPesanLogin.setText("Tekan Enter di PIN atau ESC untuk reset."));
+
+        // KeyEvent (ESC)
+        rootLogin.setOnKeyPressed(e -> {
+            if (e.getCode() == KeyCode.ESCAPE) {
+                tfNama.clear();
+                pfPin.clear();
+                lblPesanLogin.setText("Shortcut [ESC]: Form direset.");
+            }
+        });
+
+        rootLogin.getChildren().addAll(lblJudul, gridLogin, boxTombol, lblPesanLogin);
+        return new Scene(rootLogin, 420, 320);
+    }
+
+    // SCENE 2: DASHBOARD UTAMA (BorderPane, VBox, HBox, GridPane)
+    private Scene buatSceneDashboard() {
+        BorderPane rootDashboard = new BorderPane();
+
+        // TOP: HBox
+        Button btnLogout = new Button("Logout");
+        HBox topBar = new HBox(15, new Label("DASHBOARD E-WALLET"), btnLogout);
+        topBar.setPadding(new Insets(12));
+        topBar.setAlignment(Pos.CENTER_LEFT);
+        rootDashboard.setTop(topBar);
+
+        // LEFT: VBox
+        lblInfoAkun = new Label();
+        lblSaldo = new Label();
+        Button btnSimpan = new Button("Simpan Data (.ser)");
+        VBox leftPanel = new VBox(10, new Label("INFO AKUN"), lblInfoAkun, lblSaldo, btnSimpan);
+        leftPanel.setPadding(new Insets(14));
+        leftPanel.setPrefWidth(220);
+        rootDashboard.setLeft(leftPanel);
+
+        // CENTER: VBox berisi GridPane form + HBox cari + TextArea mutasi
+        ComboBox<String> cbJenis = new ComboBox<>();
+        cbJenis.getItems().addAll("Top Up", "Transfer", "Bayar Tagihan");
+        cbJenis.setValue("Top Up");
+
+        TextField tfKeterangan = new TextField();
+        tfKeterangan.setPromptText("Sumber E-Wallet / Tujuan / Tagihan");
+
+        TextField tfNominal = new TextField();
+        tfNominal.setPromptText("Nominal (contoh: 25000)");
+
+        Button btnProses = new Button("Proses Transaksi");
+
+        GridPane gridTransaksi = new GridPane();
+        gridTransaksi.setHgap(10);
+        gridTransaksi.setVgap(8);
+        gridTransaksi.add(new Label("Jenis Transaksi:"), 0, 0);
+        gridTransaksi.add(cbJenis, 1, 0);
+        gridTransaksi.add(new Label("Keterangan/Tujuan:"), 0, 1);
+        gridTransaksi.add(tfKeterangan, 1, 1);
+        gridTransaksi.add(new Label("Nominal (Rp):"), 0, 2);
+        gridTransaksi.add(tfNominal, 1, 2);
+        gridTransaksi.add(btnProses, 1, 3);
+
+        tfCari = new TextField();
+        tfCari.setPromptText("Ketik kata kunci mutasi untuk live search...");
+        HBox boxCari = new HBox(10, new Label("Cari Mutasi:"), tfCari);
+        boxCari.setAlignment(Pos.CENTER_LEFT);
+        HBox.setHgrow(tfCari, Priority.ALWAYS);
+
+        taMutasi = new TextArea();
+        taMutasi.setEditable(false);
+        taMutasi.setPrefRowCount(10);
+        VBox.setVgrow(taMutasi, Priority.ALWAYS);
+
+        VBox centerPanel = new VBox(12, gridTransaksi, boxCari, taMutasi);
+        centerPanel.setPadding(new Insets(14));
+        rootDashboard.setCenter(centerPanel);
+
+        // BOTTOM: HBox status bar
+        lblStatusBar = new Label("Siap digunakan.");
+        HBox bottomBar = new HBox(lblStatusBar);
+        bottomBar.setPadding(new Insets(8, 14, 8, 14));
+        rootDashboard.setBottom(bottomBar);
+
+        // ActionEvent: Proses Transaksi
+        btnProses.setOnAction(e -> {
             try {
-                pilihan = scanner.nextInt();
-                scanner.nextLine();
+                String jenis = cbJenis.getValue();
+                String ket = tfKeterangan.getText().trim();
+                if (ket.isEmpty()) {
+                    ket = "Transaksi " + jenis;
+                }
+                double nominal = Double.parseDouble(tfNominal.getText().trim());
 
-                switch (pilihan) {
-                    case 1: // Isi Saldo
-                        System.out.println("\n--- MENU ISI SALDO (TOP UP) ---");
-                        System.out.print("Masukkan Nama E-Wallet Pengirim (cth: DANA, OVO, GOPAY): ");
-                        String EWalletTopUp = scanner.nextLine();
-                        System.out.print("Masukkan nominal isi saldo: Rp ");
-                        double jmlTopUp = scanner.nextDouble();
-                        scanner.nextLine();
-                        
-                        PenggunaAktif.tambahSaldo(jmlTopUp);
-                        
-                        // Catat ke riwayat transaksi & File I/O Teks
-                        riwayatTransaksi.add(new TopUp(PenggunaAktif.getNoHp(), PenggunaAktif.getNama(), jmlTopUp, EWalletTopUp));
-                        daftarMutasi.add(new RiwayatMutasi("2026-11-16", "Top Up Saldo", jmlTopUp));
-                        tulisLogTeks("Top Up Saldo sebesar Rp " + jmlTopUp + " via " + EWalletTopUp);
-                        
-                        System.out.println("Top Up berhasil! Saldo sekarang: Rp " + PenggunaAktif.getSaldo());
-                        break;
-
-                    case 2: // Transfer
-                        System.out.println("\n--- MENU TRANSFER SALDO ---");
-                        System.out.print("Masukkan Nama Penerima: ");
-                        String namaPenerima = scanner.nextLine();
-                        System.out.print("Masukkan Nama E-Wallet Tujuan (cth: DANA, OVO, GOPAY): ");
-                        String namaEWalletTransfer = scanner.nextLine();
-                        System.out.print("Masukkan Nomor HP Tujuan: ");
-                        String noTujuan = scanner.nextLine();
-                        System.out.print("Masukkan nominal transfer: Rp ");
-                        double jmlTransfer = scanner.nextDouble();
-                        scanner.nextLine();
-
-                        PenggunaAktif.kurangiSaldo(jmlTransfer);
-
-                        // Catat ke riwayat transaksi & File I/O Teks 
-                        riwayatTransaksi.add(new Transfer(PenggunaAktif.getNoHp(), PenggunaAktif.getNama(), jmlTransfer, noTujuan, namaPenerima, namaEWalletTransfer));
-                        daftarMutasi.add(new RiwayatMutasi("2026-11-16", "Transfer Saldo", jmlTransfer));
-                        tulisLogTeks("Transfer ke " + namaPenerima + " (" + noTujuan + ") sebesar Rp " + jmlTransfer);
-
-                        System.out.println("Transfer ke " + namaPenerima + " (E-Wallet " + namaEWalletTransfer + ") sebesar Rp " + jmlTransfer + " berhasil!");
-                        System.out.println("Sisa saldo Anda: Rp " + PenggunaAktif.getSaldo());
-                        break;
-
-                    case 3: // Bayar Tagihan
-                        System.out.println("\n--- MENU PEMBAYARAN TAGIHAN ---");
-                        System.out.print("Masukkan Nomor HP Anda: ");
-                        String noHpTagihan = scanner.nextLine();
-                        if (noHpTagihan.length() != 12) {
-                            throw new TransaksiGagalException("Validasi Gagal: Nomor HP pada tagihan harus tepat 12 digit!");
-                        }
-                        System.out.print("Masukkan Nama / Jenis Tagihan (cth: Listrik PLN, BPJS, PDAM): ");
-                        String jenisTagihan = scanner.nextLine();
-                        System.out.print("Masukkan Total Nominal Tagihan: Rp ");
-                        double totalTagihan = scanner.nextDouble();
-                        scanner.nextLine();
-                        System.out.print("Masukkan Metode Pembayaran (cth: DANA, OVO, GOPAY): ");
-                        String namaEWalletTagihan = scanner.nextLine();
-
-                        PenggunaAktif.kurangiSaldo(totalTagihan);
-
-                        // Catat ke riwayat transaksi & File I/O Teks
-                        riwayatTransaksi.add(new PembayaranTagihan(noHpTagihan, PenggunaAktif.getNama(), totalTagihan, jenisTagihan, totalTagihan, namaEWalletTagihan));
-                        daftarMutasi.add(new RiwayatMutasi("2026-11-16", jenisTagihan, totalTagihan));
-                        tulisLogTeks("Bayar Tagihan " + jenisTagihan + " sebesar Rp " + totalTagihan);
-
-                        System.out.println("Pembayaran tagihan " + jenisTagihan + " sebesar Rp " + totalTagihan + " via Bank " + namaEWalletTagihan + " sukses!");
-                        System.out.println("Sisa saldo Anda: Rp " + PenggunaAktif.getSaldo());
-                        break;
-
-                    case 4: // Tampilkan Daftar Akun
-                        System.out.println("\n--- DAFTAR AKUN / PENGGUNA  ---");
-                        System.out.println("Total Akun Terdaftar: " + daftarAkun.size());
-                        if (daftarAkun.isEmpty()) {
-                            System.out.println("Belum ada data akun.");
-                        } else {
-                            for (int i = 0; i < daftarAkun.size(); i++) {
-                                System.out.print((i + 1) + ". ");
-                                daftarAkun.get(i).tampilkanInfo();
-                                System.out.println();
-                            }
-                        }
-                        break;
-
-                    case 5: // Tampilkan Riwayat Transaksi & Mutasi
-                        System.out.println("\n--- RIWAYAT TRANSAKSI ANDA ---");
-                        System.out.println("Total Riwayat Transaksi: " + riwayatTransaksi.size());
-                        if (riwayatTransaksi.isEmpty()) {
-                            System.out.println("Belum ada riwayat transaksi.");
-                        } else {
-                            for (int i = 0; i < riwayatTransaksi.size(); i++) {
-                                System.out.print((i + 1) + ". ");
-                                riwayatTransaksi.get(i).tampilkanInfo();
-                                System.out.println();
-                            }
-                        }
-
-                        System.out.println("\n--- DAFTAR MUTASI SALDO ---");
-                        for (RiwayatMutasi rm : daftarMutasi) {
-                            rm.tampilkanMutasi();
-                        }
-                        break;
-
-                    case 6: // HashMap Kontak Favorit
-                        System.out.println("\n--- KELOLA KONTAK FAVORIT ---");
-                        System.out.println("1. Tambah Kontak ");
-                        System.out.println("2. Cari Kontak ");
-                        System.out.println("3. Tampilkan Semua Kontak ");
-                        System.out.print("Pilih sub-menu: ");
-                        int subPilihan = scanner.nextInt();
-                        scanner.nextLine();
-
-                        if (subPilihan == 1) {
-                            System.out.print("Masukkan Kode Unik (Key, cth: FAV04): ");
-                            String key = scanner.nextLine();
-                            System.out.print("Masukkan Info Kontak & E-Wallet (Value): ");
-                            String val = scanner.nextLine();
-                            kontakFavorit.put(key, val);
-                            System.out.println("Kontak favorit berhasil ditambahkan!");
-                        } else if (subPilihan == 2) {
-                            System.out.print("Masukkan Kode Unik yang dicari: ");
-                            String searchKey = scanner.nextLine();
-                            if (kontakFavorit.containsKey(searchKey)) {
-                                System.out.println("Ditemukan! Info: " + kontakFavorit.get(searchKey));
-                            } else {
-                                System.out.println("Kode kontak tidak ditemukan di HashMap.");
-                            }
-                        } else if (subPilihan == 3) {
-                            System.out.println("Daftar Seluruh Kontak Favorit:");
-                            for (String k : kontakFavorit.keySet()) {
-                                System.out.println("Key [" + k + "] -> " + kontakFavorit.get(k));
-                            }
-                        }
-                        break;
-
-                    case 7: // Menu Baru Mitra & Voucher
-                        System.out.println("\n--- KELOLA MITRA & VOUCHER ---");
-                        System.out.println("1. Tampilkan Daftar Mitra Kerjasama");
-                        System.out.println("2. Tampilkan & Gunakan Voucher");
-                        System.out.print("Pilih opsi: ");
-                        int kOpt = scanner.nextInt();
-                        scanner.nextLine();
-
-                        if (kOpt == 1) {
-                            System.out.println("\nDaftar Mitra Kerjasama:");
-                            for (MitraKerjasama mk : daftarMitra) {
-                                mk.tampilkanInfoMitra();
-                            }
-                        } else if (kOpt == 2) {
-                            System.out.println("\nDaftar Voucher Tersedia:");
-                            for (int i = 0; i < daftarVoucher.size(); i++) {
-                                System.out.print((i + 1) + ". ");
-                                daftarVoucher.get(i).tampilkanInfoVoucher();
-                            }
-                            System.out.print("Pilih nomor voucher yang ingin digunakan: ");
-                            int vIdx = scanner.nextInt();
-                            scanner.nextLine();
-
-                            if (vIdx > 0 && vIdx <= daftarVoucher.size()) {
-                                daftarVoucher.get(vIdx - 1).gunakanVoucher();
-                            } else {
-                                System.out.println("Pilihan voucher tidak valid.");
-                            }
-                        }
-                        break;
-
-                    case 8: // Baca Log File Teks
-                        bacaLogTeks();
-                        break;
-
-                    case 9: // Simpan Objek Serialization
-                        simpanDataObjek(daftarAkun);
-                        break;
-
-                    case 10: // Keluar
-                        simpanDataObjek(daftarAkun); // Otomatis simpan data saat keluar
-                        System.out.println("Terima kasih telah menggunakan Sistem Dompet Digital, " + PenggunaAktif.getNama() + "!");
-                        break;
-
-                    default:
-                        System.out.println("Pilihan menu tidak valid!");
+                if ("Top Up".equals(jenis)) {
+                    penggunaAktif.tambahSaldo(nominal);
+                    riwayatTransaksi.add(new TopUp(penggunaAktif.getNoHp(), penggunaAktif.getNama(), nominal, ket));
+                    daftarMutasi.add(new RiwayatMutasi("2026-12-08", "Top Up (" + ket + ")", nominal));
+                    tulisLogTeks("Top Up Rp " + nominal + " via " + ket);
+                } else if ("Transfer".equals(jenis)) {
+                    penggunaAktif.kurangiSaldo(nominal);
+                    riwayatTransaksi.add(new Transfer(penggunaAktif.getNoHp(), penggunaAktif.getNama(), nominal, "081200000000", ket, "E-Wallet"));
+                    daftarMutasi.add(new RiwayatMutasi("2026-12-08", "Transfer ke " + ket, nominal));
+                    tulisLogTeks("Transfer Rp " + nominal + " ke " + ket);
+                } else {
+                    penggunaAktif.kurangiSaldo(nominal);
+                    riwayatTransaksi.add(new PembayaranTagihan(penggunaAktif.getNoHp(), penggunaAktif.getNama(), nominal, ket, nominal, "E-Wallet"));
+                    daftarMutasi.add(new RiwayatMutasi("2026-12-08", "Tagihan " + ket, nominal));
+                    tulisLogTeks("Bayar Tagihan " + ket + " Rp " + nominal);
                 }
 
-            } catch (InputMismatchException e) {
-                System.out.println("[EXCEPTION CAUGHT] Input Salah: Harap masukkan angka yang valid!");
-                scanner.nextLine();
-            } catch (TransaksiGagalException e) {
-                System.out.println("[CUSTOM EXCEPTION] " + e.getMessage());
-            } catch (Exception e) {
-                System.out.println("[EXCEPTION] Terjadi kesalahan: " + e.getMessage());
-            } finally {
-                System.out.println("[FINALLY BLOCK] Siklus menu selesai diproses.\n");
+                tfKeterangan.clear();
+                tfNominal.clear();
+                perbaruiTampilanDashboard();
+                lblStatusBar.setText("Transaksi " + jenis + " berhasil diproses.");
+            } catch (NumberFormatException ex) {
+                lblStatusBar.setText("Error: Nominal harus berupa angka!");
+            } catch (TransaksiGagalException ex) {
+                lblStatusBar.setText("Gagal: " + ex.getMessage());
             }
+        });
 
-        } while (pilihan != 10);
+        btnSimpan.setOnAction(e -> {
+            simpanDataObjek(daftarAkun);
+            lblStatusBar.setText("Data akun disimpan ke data_wallet.ser");
+        });
 
-        scanner.close();
+        // Logout -> kembali ke Scene 1
+        btnLogout.setOnAction(e -> {
+            simpanDataObjek(daftarAkun);
+            primaryStage.setTitle("Sistem Dompet Digital - Masuk Akun");
+            primaryStage.setScene(sceneLogin);
+            primaryStage.setMinWidth(420);
+            primaryStage.setMinHeight(320);
+            primaryStage.centerOnScreen();
+        });
+
+        // KeyEvent: Live search mutasi
+        tfCari.setOnKeyReleased(e -> {
+            String key = tfCari.getText().trim().toLowerCase();
+            StringBuilder sb = new StringBuilder();
+            int no = 1;
+            for (RiwayatMutasi rm : daftarMutasi) {
+                String baris = no + ". [" + rm.getTanggal() + "] " + rm.getKeterangan() + " - Rp " + rm.getNominal();
+                if (key.isEmpty() || baris.toLowerCase().contains(key)) {
+                    sb.append(baris).append("\n");
+                    no++;
+                }
+            }
+            taMutasi.setText(sb.length() == 0 ? "Tidak ada mutasi yang cocok." : sb.toString());
+        });
+
+        // MouseEvent: hover & double-click
+        btnProses.setOnMouseEntered(e -> lblStatusBar.setText("Klik untuk menjalankan transaksi pada akun aktif."));
+        btnProses.setOnMouseExited(e -> lblStatusBar.setText("Siap digunakan."));
+        taMutasi.setOnMouseClicked(e -> {
+            if (e.getClickCount() == 2) {
+                tfCari.clear();
+                perbaruiTampilanDashboard();
+                lblStatusBar.setText("Double-click: Daftar mutasi diperbarui.");
+            }
+        });
+
+        perbaruiTampilanDashboard();
+        return new Scene(rootDashboard, 840, 560);
+    }
+
+    private void perbaruiTampilanDashboard() {
+        lblInfoAkun.setText("Nama: " + penggunaAktif.getNama() + "\nHP: " + penggunaAktif.getNoHp());
+        lblSaldo.setText("Saldo: Rp " + penggunaAktif.getSaldo());
+
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < daftarMutasi.size(); i++) {
+            RiwayatMutasi rm = daftarMutasi.get(i);
+            sb.append((i + 1))
+              .append(". [").append(rm.getTanggal()).append("] ")
+              .append(rm.getKeterangan()).append(" - Rp ").append(rm.getNominal())
+              .append("\n");
+        }
+        taMutasi.setText(sb.toString());
+    }
+
+    public static void main(String[] args) {
+        launch(args);
     }
 }

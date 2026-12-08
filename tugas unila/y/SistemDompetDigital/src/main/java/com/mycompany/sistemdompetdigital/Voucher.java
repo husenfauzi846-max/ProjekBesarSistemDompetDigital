@@ -1,6 +1,6 @@
 package com.mycompany.sistemdompetdigital;
 
-import java.io.Serializable; 
+import java.io.Serializable;
 
 public class Voucher implements Serializable {
     private static final long serialVersionUID = 1L;
@@ -26,6 +26,14 @@ public class Voucher implements Serializable {
         return statusAktif;
     }
 
+    public String getInfoTeks() {
+        String status = statusAktif ? "Aktif" : "Sudah Digunakan";
+        return String.format("Kode: %-12s | Diskon: Rp %.0f | Status: %s", 
+                this.kodeVoucher, 
+                this.nilaiDiskon, 
+                status);
+    }
+
     public void gunakanVoucher() {
         if (statusAktif) {
             statusAktif = false;
@@ -37,6 +45,9 @@ public class Voucher implements Serializable {
 
     public void tampilkanInfoVoucher() {
         String status = statusAktif ? "Aktif" : "Sudah Digunakan";
-        System.out.printf("Kode: %-12s | Diskon: Rp %.0f | Status: %s%n", this.kodeVoucher, this.nilaiDiskon, status);
+        System.out.printf("Kode: %-12s | Diskon: Rp %.0f | Status: %s%n", 
+                this.kodeVoucher, 
+                this.nilaiDiskon, 
+                status);
     }
 }

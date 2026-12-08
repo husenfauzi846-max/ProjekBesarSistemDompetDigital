@@ -3,7 +3,7 @@ package com.mycompany.sistemdompetdigital;
 public class Transfer extends Pengguna {
     private String nomorTujuan;
     private String namaPenerima;
-    private String namaEWallet; 
+    private String namaEWallet;
 
     public Transfer(String noHp, String nama, double saldo, String nomorTujuan, String namaPenerima, String namaEWallet) throws TransaksiGagalException {
         super(noHp, nama, saldo);
@@ -13,6 +13,23 @@ public class Transfer extends Pengguna {
         this.nomorTujuan = nomorTujuan;
         this.namaPenerima = namaPenerima;
         this.namaEWallet = namaEWallet;
+    }
+
+    public String getNomorTujuan() {
+        return nomorTujuan;
+    }
+
+    public String getNamaPenerima() {
+        return namaPenerima;
+    }
+
+    public String getNamaEWallet() {
+        return namaEWallet;
+    }
+
+    @Override
+    public String getInfoTeks() {
+        return super.getInfoTeks() + " | Transfer ke: " + this.namaPenerima + " (" + this.nomorTujuan + " - " + this.namaEWallet + ") | Status: Sukses";
     }
 
     @Override

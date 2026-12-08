@@ -12,6 +12,23 @@ public class PembayaranTagihan extends Pengguna implements DapatDicicil, Mendapa
         this.namaBank = namaBank;
     }
 
+    public String getJenisTagihan() {
+        return jenisTagihan;
+    }
+
+    public double getTotalTagihan() {
+        return totalTagihan;
+    }
+
+    public String getNamaBank() {
+        return namaBank;
+    }
+
+    @Override
+    public String getInfoTeks() {
+        return super.getInfoTeks() + " | Tagihan: " + this.jenisTagihan + " | Total: Rp " + this.totalTagihan + " | Bank: " + this.namaBank + " | Status: Sukses";
+    }
+
     @Override
     public void tampilkanInfo() {
         super.tampilkanInfo();

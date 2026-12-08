@@ -1,6 +1,6 @@
 package com.mycompany.sistemdompetdigital;
 
-import java.io.Serializable; 
+import java.io.Serializable;
 
 public class Pengguna implements Serializable {
     private static final long serialVersionUID = 1L; // Versi serialisasi
@@ -27,6 +27,10 @@ public class Pengguna implements Serializable {
 
     public void tambahSaldo(double jumlah) {
         saldo += jumlah;
+    }
+
+    public String getInfoTeks() {
+        return "No HP: " + noHp + " | Nama: " + nama + " | Saldo: Rp " + saldo;
     }
 
     public void tampilkanInfo() {

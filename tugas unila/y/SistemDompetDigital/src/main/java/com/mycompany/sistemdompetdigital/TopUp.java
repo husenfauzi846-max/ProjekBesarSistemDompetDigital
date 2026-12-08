@@ -8,6 +8,15 @@ public class TopUp extends Pengguna {
         this.metodeBank = metodeBank;
     }
 
+    public String getMetodeBank() {
+        return metodeBank;
+    }
+
+    @Override
+    public String getInfoTeks() {
+        return super.getInfoTeks() + " | Top Up Bank: " + this.metodeBank + " | Status: Sukses";
+    }
+
     @Override
     public void tampilkanInfo() {
         super.tampilkanInfo();
